@@ -24,8 +24,9 @@ MakerWorld has a huge library of models, but most of them come with Bambu Lab pr
 
 ### 🛠️ Prepare the print
 - 💾 **Your defaults:** save the options you always use (for example 5% infill, no brim) in Settings, or with **Save as my defaults** on any model.
-- 🎛️ **Tuned U1 presets:** Fast & clean, Standard and Fine detail. The Bambu settings in the 3MF are replaced with a complete U1 configuration; geometry, plates and colour painting are kept.
-- 🧑‍🎓 **Beginner-friendly options:** supports, brim, size and orientation, without slicer jargon.
+- 🎛️ **Tuned U1 presets:** Fast & clean, Standard, Optimal (0.16 mm) and Fine detail (0.12 mm). The Bambu settings in the 3MF are replaced with a complete U1 configuration; geometry, plates and colour painting are kept.
+- 📄 **Your 3MF's own settings:** an uploaded 3MF starts with its layer height (on the closest U1 preset), infill, walls, brim, ironing, seam and first layer compensation. Every setting shows whether it comes from the file or was changed by you, with a one-click undo.
+- 🧑‍🎓 **Beginner-friendly options:** supports, brim, first layer compensation (elephant foot), size and orientation, without slicer jargon.
 - 📐 **Adaptive layer heights:** computed from the slope of the mesh, like OrcaSlicer's "Adaptive" button, because OrcaSlicer's command line ignores that setting.
 - 🎨 **Multi-colour:** choose which of the U1's four toolheads prints each colour. More than four colours can share toolheads.
 - 🧩 **Multi-model plates:** combine several models and copies on one plate, with automatic packing onto as many plates as needed.
