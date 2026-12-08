@@ -35,6 +35,7 @@ MakerWorld has a huge library of models, but most of them come with Bambu Lab pr
 - ⚡ **Slice, then send:** slices with OrcaSlicer so you can check time, filament and layers, then **Send to printer** uploads to the U1 through Moonraker, maps colours to toolheads and starts the print. Slicing alone never starts a print.
 - 🔄 **Read toolheads from printer:** after a filament change, one button on the model or plate page reads what is loaded and saves it.
 - 📷 **My printer:** live state, camera, temperatures, the four toolheads, pause, resume, cancel, speed, fan and light.
+- 🌬️ **Top cover and enclosure cooling:** see the enclosure temperature, and set the top cover's exhaust and inner fans. A closed enclosure heats up on long prints, and PLA then softens in the nozzle and clogs it. So prints sent from the app that are long and big (by default more than 1 hour and 50 g) run with the exhaust fan on, and the printer speeds the fan up above a target temperature (32 °C by default). You can change all of this on the printer page. ABS, ASA, PC and nylon prints are skipped.
 - 🔌 **Printer power (optional):** turn the printer's smart plug on and off through Home Assistant. Turning off is blocked while a print is running.
 - 📲 **Installable PWA:** mobile-first layout, add it to your phone's home screen.
 

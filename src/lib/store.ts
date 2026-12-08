@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { PrintOptions, ToolLoad } from "./slicer.ts";
+import type { TopCoverSettings } from "./topCover.ts";
 
 /** Local, single-user storage. Everything lives in ./data, which is git-ignored. */
 export const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
@@ -24,6 +25,8 @@ export type Settings = {
   tools: ToolLoad[];
   /** The print options new prints start from, where they differ from the built-in defaults. */
   printDefaults?: Partial<PrintOptions>;
+  /** Top cover fans and enclosure auto-cooling (see topCover.ts). */
+  topCover?: Partial<TopCoverSettings>;
 };
 
 const DEFAULT_SETTINGS: Settings = {
@@ -64,5 +67,6 @@ export function publicSettings() {
     haTokenSet: Boolean(s.haToken),
     tools: s.tools,
     printDefaults: s.printDefaults ?? {},
+    topCover: s.topCover ?? {},
   };
 }

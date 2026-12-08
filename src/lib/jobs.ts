@@ -10,6 +10,7 @@ import type { PlateEntry } from "./plate.ts";
 import { combineProjects } from "./combine.ts";
 import { getStatus, runGcode, safeRemoteName, startPrint, uploadGcode } from "./printer.ts";
 import { uploadFilePath, uploadProjectPath, type UploadKind } from "./uploads.ts";
+import { autoCoolDecision, coolCommand, topCoverSettings } from "./topCover.ts";
 
 /** A print job: download from MakerWorld (or take an uploaded STL or 3MF), swap in U1 presets, slice, then optionally send to the printer. */
 
@@ -301,13 +302,36 @@ async function runSend(job: Job, plate: number) {
     for (const [logical, physical] of job.filamentToTool.entries()) {
       await runGcode(`SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=${logical} MAP_EXTRUDER=${physical}`);
     }
+    const coolNote = await applyEnclosureCooling(job, target?.stats ?? job.stats, status?.topCover?.present ?? false);
     await startPrint(job.remoteName);
     const mapText = job.filamentToTool.map((t, i) => `T${i} on T${t + 1}`).join(", ");
-    setStep(job, "print", "done", `Printing${label} · ${mapText}`);
+    setStep(job, "print", "done", `Printing${label} · ${mapText}${coolNote}`);
     job.status = "done";
     save(job);
   } catch (err) {
     fail(job, err);
+  }
+}
+
+/**
+ * Long, big prints run with the top cover's exhaust fan so the enclosure does not heat up and clog the nozzle.
+ * Set right before the print starts; the firmware's print_end and cancel_print macros turn it back off.
+ * A failure here never blocks the print.
+ */
+async function applyEnclosureCooling(job: Job, stats: JobStats, hasCover: boolean): Promise<string> {
+  if (!hasCover) return "";
+  const settings = readSettings();
+  const used = job.filamentToTool.filter((_, logical) => !stats.gramsByFilament || (stats.gramsByFilament[logical] ?? 0) > 0);
+  const presets = [...new Set(used)].map((t) => settings.tools[t]?.preset ?? "");
+  const decision = autoCoolDecision(stats, presets, topCoverSettings(settings));
+  job.log.push(`Top cover: ${decision.reason}`);
+  if (!decision.cool) return "";
+  try {
+    await runGcode(coolCommand(topCoverSettings(settings)));
+    return ` · ${decision.reason}`;
+  } catch (err) {
+    job.log.push(`Top cover: could not turn on cooling: ${err instanceof Error ? err.message : err}`);
+    return " · enclosure cooling could not be turned on";
   }
 }
 

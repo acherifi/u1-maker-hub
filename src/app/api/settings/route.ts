@@ -3,6 +3,7 @@ import { publicSettings, writeSettings } from "@/lib/store.ts";
 import { readJson } from "@/lib/http.ts";
 import { DEFAULT_OPTIONS, type PrintOptions, type ToolLoad } from "@/lib/slicer.ts";
 import { cleanOptions } from "@/lib/printDefaults.ts";
+import { cleanTopCover } from "@/lib/topCover.ts";
 import { DEFAULT_PRICE_PER_KG } from "@/lib/format.ts";
 import { isPlugRef } from "@/lib/homeassistant.ts";
 
@@ -15,8 +16,10 @@ export async function GET() {
  * The Bambu token is managed by /api/auth/token. An empty Home Assistant token keeps the saved one; null removes it.
  */
 export async function PUT(req: Request) {
-  const body = await readJson<{ printerHost?: string; tools?: ToolLoad[]; haUrl?: string; haToken?: string | null; haPlug?: string; printDefaults?: unknown }>(req);
+  const body = await readJson<{ printerHost?: string; tools?: ToolLoad[]; haUrl?: string; haToken?: string | null; haPlug?: string; printDefaults?: unknown; topCover?: unknown }>(req);
   const patch: Parameters<typeof writeSettings>[0] = {};
+  if (body.topCover === null) patch.topCover = {};
+  else if (body.topCover !== undefined) patch.topCover = cleanTopCover(body.topCover);
   // Only what differs from the built-in defaults is kept, so later changes to those still apply. null resets.
   if (body.printDefaults === null) patch.printDefaults = {};
   else if (body.printDefaults !== undefined) {
