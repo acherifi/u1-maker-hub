@@ -30,6 +30,7 @@ MakerWorld has a huge library of models, but most of them come with Bambu Lab pr
 - 📐 **Adaptive layer heights:** computed from the slope of the mesh, like OrcaSlicer's "Adaptive" button, because OrcaSlicer's command line ignores that setting.
 - 🎨 **Multi-colour:** choose which of the U1's four toolheads prints each colour. More than four colours can share toolheads.
 - 🧩 **Multi-model plates:** combine several models and copies on one plate, with automatic packing onto as many plates as needed.
+- 🎯 **Centred on the bed:** a model is always printed in the middle of the U1 plate, where the preview shows it, whatever printer its 3MF was made for. Packed plates are moved as close to the middle as the prime tower allows.
 - 👀 **Preview:** 3D bed view before slicing and toolpath view after slicing, with print time, filament use and cost.
 
 ### 🚀 Print and monitor

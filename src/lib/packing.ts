@@ -57,7 +57,36 @@ export function packPlate(sizes: { w: number; d: number; first?: boolean }[]): P
     cursor = x + w + GAP;
     rowDepth = Math.max(rowDepth, d);
   }
-  return result;
+  return centreGroup(sizes, result);
+}
+
+/** Whether a footprint centred at (x, y) stays clear of the prime tower corner. */
+function clearOfTowerZone(x: number, y: number, w: number, d: number) {
+  return x + w / 2 <= TOWER_ZONE.minX || x - w / 2 >= TOWER_ZONE.maxX || y + d / 2 <= TOWER_ZONE.minY || y - d / 2 >= TOWER_ZONE.maxY;
+}
+
+/**
+ * Moves the packed models together towards the centre of the bed: the middle of the bed is where
+ * the U1 levels and prints best. The group moves as far as it can without entering the prime tower
+ * corner, keeping the gaps the packing left between models.
+ */
+function centreGroup(sizes: { w: number; d: number }[], places: Placement[]): Placement[] {
+  const placed = places.map((p, i) => (p ? { ...p, ...sizes[i] } : null)).filter((p) => p !== null);
+  if (!placed.length) return places;
+  const minX = Math.min(...placed.map((p) => p.x - p.w / 2));
+  const maxX = Math.max(...placed.map((p) => p.x + p.w / 2));
+  const minY = Math.min(...placed.map((p) => p.y - p.d / 2));
+  const maxY = Math.max(...placed.map((p) => p.y + p.d / 2));
+  const dx = (U1_BED.minX + U1_BED.maxX) / 2 - (minX + maxX) / 2;
+  const dy = (U1_BED.minY + U1_BED.maxY) / 2 - (minY + maxY) / 2;
+  // Packing starts in the front-left corner, so the group only ever moves back and right, inside the bed.
+  for (let step = 20; step > 0; step--) {
+    const t = step / 20;
+    if (placed.every((p) => clearOfTowerZone(p.x + dx * t, p.y + dy * t, p.w, p.d))) {
+      return places.map((p) => (p ? { x: p.x + dx * t, y: p.y + dy * t } : null));
+    }
+  }
+  return places;
 }
 
 export type BedPlacement = { bed: number; x: number; y: number } | null;
