@@ -31,6 +31,7 @@ MakerWorld has a huge library of models, but most of them come with Bambu Lab pr
 - 🎨 **Multi-colour:** choose which of the U1's four toolheads prints each colour. More than four colours can share toolheads.
 - 🧩 **Multi-model plates:** combine several models and copies on one plate, with automatic packing onto as many plates as needed.
 - 🎯 **Centred on the bed:** a model is always printed in the middle of the U1 plate, where the preview shows it, whatever printer its 3MF was made for. Packed plates are moved as close to the middle as the prime tower allows.
+- 📏 **Auto bed leveling:** on by default, the U1 probes the area under the model before printing. You can turn it off in the print options. The firmware ignores the slicer's leveling command unless the app asks for it, so the app sets it before each print.
 - 👀 **Preview:** 3D bed view before slicing and toolpath view after slicing, with print time, filament use and cost.
 
 ### 🚀 Print and monitor

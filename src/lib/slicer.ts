@@ -75,6 +75,11 @@ export type PrintOptions = {
   layers: "fixed" | "adaptive" | "balanced";
   /** Elephant-foot compensation in mm: how much the first layer is pulled in, so it does not bulge out. 0 = off. */
   elephantFoot: number;
+  /**
+   * Probe the bed before printing. Not a slicer setting: the U1 firmware skips the start G-code's
+   * BED_MESH_CALIBRATE unless the print preferences ask for it, so it is set when the print is sent.
+   */
+  bedLeveling: boolean;
 };
 
 export const DEFAULT_OPTIONS: PrintOptions = {
@@ -87,6 +92,7 @@ export const DEFAULT_OPTIONS: PrintOptions = {
   seam: "aligned",
   layers: "fixed",
   elephantFoot: 0.15,
+  bedLeveling: true,
 };
 
 /** The thickest layer of the "balanced" choice: the official U1 profiles for this nozzle stop at 0.28 mm. */

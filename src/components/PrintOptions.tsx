@@ -270,6 +270,23 @@ export function PrintOptionsPanel({
         </div>
       </div>
 
+      <div className={rowClass("bedLeveling")}>
+        <div className="opt-text">
+          <span className="opt-title">
+            Auto bed leveling <Tag kind="success" /> {mark("bedLeveling")}
+          </span>
+          <span className="opt-desc">Before printing, the U1 probes the plate where the model will go and corrects the nozzle height for any dips or bumps.</span>
+          <span className="opt-hint">
+            Keep it on: a first layer that is too high or too low is the most common reason a print comes loose. It adds a couple of minutes at the start.
+          </span>
+          {was("bedLeveling")}
+        </div>
+        <label className="opt-control switch">
+          <input type="checkbox" role="switch" checked={value.bedLeveling} onChange={(e) => set("bedLeveling", e.target.checked)} />
+          {value.bedLeveling ? "On: probe the bed first" : "Off"}
+        </label>
+      </div>
+
       <div className={rowClass("layers")}>
         <div className="opt-text">
           <span className="opt-title">

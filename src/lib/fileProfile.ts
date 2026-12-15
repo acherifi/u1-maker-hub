@@ -98,6 +98,7 @@ export function describeOption<K extends keyof PrintOptions>(key: K, value: Prin
     case "wallLoops":
       return `${value} wall${value === 1 ? "" : "s"}`;
     case "ironing":
+    case "bedLeveling":
       return value ? "on" : "off";
     case "brim":
       return value === "none" ? "no brim" : String(value);

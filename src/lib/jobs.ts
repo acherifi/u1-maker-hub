@@ -302,14 +302,33 @@ async function runSend(job: Job, plate: number) {
     for (const [logical, physical] of job.filamentToTool.entries()) {
       await runGcode(`SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=${logical} MAP_EXTRUDER=${physical}`);
     }
+    const levelNote = await applyBedLeveling(job);
     const coolNote = await applyEnclosureCooling(job, target?.stats ?? job.stats, status?.topCover?.present ?? false);
     await startPrint(job.remoteName);
     const mapText = job.filamentToTool.map((t, i) => `T${i} on T${t + 1}`).join(", ");
-    setStep(job, "print", "done", `Printing${label} · ${mapText}${coolNote}`);
+    setStep(job, "print", "done", `Printing${label} · ${mapText}${levelNote}${coolNote}`);
     job.status = "done";
     save(job);
   } catch (err) {
     fail(job, err);
+  }
+}
+
+/**
+ * Turns auto bed leveling on or off for the next print. The U1 firmware runs the start G-code's
+ * BED_MESH_CALIBRATE only when its print preferences ask for it, and clears that preference when a
+ * print ends, so it is set before every print. Jobs made before this option existed level the bed.
+ * A failure here never blocks the print.
+ */
+async function applyBedLeveling(job: Job): Promise<string> {
+  const on = job.options.bedLeveling !== false;
+  try {
+    await runGcode(`SET_PRINT_PREFERENCES BED_LEVEL=${on ? 1 : 0}`);
+    job.log.push(`Auto bed leveling: ${on ? "on" : "off"}`);
+    return on ? " · bed leveling on" : "";
+  } catch (err) {
+    job.log.push(`Auto bed leveling: could not be set: ${err instanceof Error ? err.message : err}`);
+    return on ? " · bed leveling could not be turned on" : "";
   }
 }
 
