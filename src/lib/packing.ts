@@ -80,13 +80,18 @@ function centreGroup(sizes: { w: number; d: number }[], places: Placement[]): Pl
   const dx = (U1_BED.minX + U1_BED.maxX) / 2 - (minX + maxX) / 2;
   const dy = (U1_BED.minY + U1_BED.maxY) / 2 - (minY + maxY) / 2;
   // Packing starts in the front-left corner, so the group only ever moves back and right, inside the bed.
-  for (let step = 20; step > 0; step--) {
-    const t = step / 20;
-    if (placed.every((p) => clearOfTowerZone(p.x + dx * t, p.y + dy * t, p.w, p.d))) {
-      return places.map((p) => (p ? { x: p.x + dx * t, y: p.y + dy * t } : null));
+  // X and Y are searched separately: moving back can be blocked by the tower while moving right is not.
+  const STEPS = 20;
+  let best = { sx: 0, sy: 0, miss: Infinity };
+  for (let i = 0; i <= STEPS; i++) {
+    for (let j = 0; j <= STEPS; j++) {
+      const [sx, sy] = [(dx * i) / STEPS, (dy * j) / STEPS];
+      const miss = (dx - sx) ** 2 + (dy - sy) ** 2;
+      if (miss >= best.miss) continue;
+      if (placed.every((p) => clearOfTowerZone(p.x + sx, p.y + sy, p.w, p.d))) best = { sx, sy, miss };
     }
   }
-  return places;
+  return places.map((p) => (p ? { x: p.x + best.sx, y: p.y + best.sy } : null));
 }
 
 export type BedPlacement = { bed: number; x: number; y: number } | null;

@@ -49,4 +49,12 @@ const one = packBeds([small])[0]!;
 assert.ok(Math.abs(one.x - centre[0]) < 0.01 && Math.abs(one.y - centre[1]) < 0.01, `one part is not centred: ${one.x}, ${one.y}`);
 const pair = packBeds([small, small]);
 assert.ok(Math.abs((pair[0]!.x + pair[1]!.x) / 2 - centre[0]) < 0.01, "two parts are not centred together");
+
+// Two wide parts stacked front to back (the Spa circuit plates): moving back would hit the tower
+// corner, but the group must still move right to the middle.
+const stacked = [{ w: 165, d: 70 }, { w: 148, d: 117.7 }];
+const sp = packBeds(stacked);
+const left = Math.min(...sp.map((p, i) => p!.x - stacked[i].w / 2));
+const right = Math.max(...sp.map((p, i) => p!.x + stacked[i].w / 2));
+assert.ok(Math.abs((left + right) / 2 - centre[0]) < 0.01, `stacked parts are not centred left to right: ${left}..${right}`);
 console.log("packBeds ok:", Math.max(...many.map((p) => p!.bed)), "plates for 30 parts");
