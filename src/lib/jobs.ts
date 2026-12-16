@@ -31,6 +31,8 @@ export type Job = {
   transform?: PlateTransform;
   /** Set when several models are printed together on one plate. */
   items?: PlateJobItem[];
+  /** With items: pack the models on as few U1 plates as possible instead of one model per plate. */
+  compact?: boolean;
   /** Set for a file uploaded by hand; designId and instanceId are then 0. Missing kind means STL. */
   upload?: { id: string; name: string; kind?: UploadKind };
   filamentToTool: number[];
@@ -52,7 +54,10 @@ export type Job = {
 export type JobStats = { seconds: number | null; grams: number | null; toolChanges: number | null; gramsByFilament?: number[] };
 export type JobPlate = { gcode: string; project: string; stats: JobStats; remoteName: string | null };
 
-export type NewJob = Pick<Job, "designId" | "instanceId" | "title" | "cover" | "mode" | "options" | "plate" | "transform" | "items" | "upload" | "filamentToTool" | "send">;
+export type NewJob = Pick<
+  Job,
+  "designId" | "instanceId" | "title" | "cover" | "mode" | "options" | "plate" | "transform" | "items" | "compact" | "upload" | "filamentToTool" | "send"
+>;
 
 export type PlateJobItem = Pick<
   PlateEntry,
@@ -212,6 +217,7 @@ async function runJob(job: Job) {
           title: item.title,
         })),
         path.join(dir, "plates"),
+        Boolean(job.compact),
       );
       inputs = placed.files;
       mapping = [0, 1, 2, 3];

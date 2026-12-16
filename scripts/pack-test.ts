@@ -57,4 +57,16 @@ const sp = packBeds(stacked);
 const left = Math.min(...sp.map((p, i) => p!.x - stacked[i].w / 2));
 const right = Math.max(...sp.map((p, i) => p!.x + stacked[i].w / 2));
 assert.ok(Math.abs((left + right) / 2 - centre[0]) < 0.01, `stacked parts are not centred left to right: ${left}..${right}`);
+
+// Different models never share a U1 plate, even when they would fit together; copies of one model do.
+const separate = packBeds([{ ...small, group: 0 }, { ...small, group: 1 }, { ...small, group: 1 }, { ...small, group: 2 }]);
+assert.deepEqual(separate.map((p) => p!.bed), [1, 2, 2, 3]);
+// A model pinned to plate 1 keeps it; the next model takes the next free plate.
+const pinnedFirst = packBeds([{ ...small, group: 0 }, { ...small, group: 1, bed: 1 }]);
+assert.deepEqual(pinnedFirst.map((p) => p!.bed), [2, 1]);
+
+// A big single-colour model (Gridfinity base, 210 × 212 mm) only fits by using the prime tower corner.
+assert.equal(packBeds([{ w: 210, d: 212 }])[0], null, "with the tower corner kept free it does not fit");
+const gridfinity = packBeds([{ w: 210, d: 212, tower: false }, { w: 210, d: 168, tower: false, group: 1 }]);
+assert.deepEqual(gridfinity.map((p) => p?.bed), [1, 2]);
 console.log("packBeds ok:", Math.max(...many.map((p) => p!.bed)), "plates for 30 parts");

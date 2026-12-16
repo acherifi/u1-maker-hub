@@ -6,7 +6,7 @@ import type { Job } from "@/lib/jobs.ts";
 import type { PlateChange, PlateEntry } from "@/lib/plate.ts";
 import type { PrintOptions, ToolLoad } from "@/lib/slicer.ts";
 import { api, duration, euros, inkFor, mwImage, slicedPrice } from "@/lib/format";
-import { footprint, MAX_BEDS, packBeds } from "@/lib/packing";
+import { footprint, MAX_BEDS, multiTool, packBeds } from "@/lib/packing";
 import { loadPreviewMesh, loadUploadMesh, meshBox, type MeshData } from "@/lib/previewMesh";
 import { usePlate } from "@/lib/usePlate";
 import { BedViewer, type BedPart, type FacePick } from "./BedViewer";
@@ -16,6 +16,9 @@ import { PrintOptionsPanel, savePrintDefaults } from "./PrintOptions";
 import { ReadToolsButton } from "./ReadToolsButton";
 import { useCreatorSupports, useSupportsOption } from "@/lib/useCreatorSupports";
 import { DownloadIcon, LayersIcon, SendIcon } from "./Icons";
+
+/** Browser storage key for the "Reduce plate count" switch. */
+const COMPACT = "u1.plate.compact";
 
 type Props = {
   settings: { loggedIn: boolean; printerConfigured: boolean; tools: ToolLoad[] };
@@ -46,6 +49,26 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
   const [submitError, setSubmitError] = useState<string | null>(null);
   /** The U1 plate shown in the layout preview (1-based). */
   const [viewBed, setViewBed] = useState(1);
+  /** Off: each model keeps its own U1 plates. On: models are packed together on as few plates as possible. */
+  const [compact, setCompactState] = useState(false);
+  useEffect(() => {
+    try {
+      // Read after mount: the server render cannot see browser storage.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCompactState(localStorage.getItem(COMPACT) === "1");
+    } catch {
+      /* no storage */
+    }
+  }, []);
+  const setCompact = (on: boolean) => {
+    setCompactState(on);
+    setViewBed(1);
+    try {
+      localStorage.setItem(COMPACT, on ? "1" : "0");
+    } catch {
+      /* no storage */
+    }
+  };
   /** The model whose next clicked face is laid on the bed. */
   const [pickingId, setPickingId] = useState<string | null>(null);
 
@@ -83,10 +106,11 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
   const layout = useMemo(() => {
     const copies = entries.flatMap((e) => Array.from({ length: Math.max(1, e.copies) }, (_, c) => ({ e, c })));
     if (!copies.length || copies.some(({ e }) => !meshes[meshKey(e)])) return null;
+    // Each model gets its own U1 plates and only its copies share one, unless the plates are compacted.
     const places = packBeds(
       copies.map(({ e }) => {
         const [w, d] = footprint(meshBox(meshes[meshKey(e)], e.orient), e.size / 100, e.rotation);
-        return { w, d, bed: e.bed };
+        return { w, d, bed: e.bed, group: compact ? 0 : entries.indexOf(e), tower: multiTool(e.filamentToTool) };
       }),
     );
     const beds: BedPart[][] = Array.from({ length: Math.max(0, ...places.map((p) => p?.bed ?? 0)) }, () => []);
@@ -108,10 +132,30 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
     });
     const missing = [...new Set(copies.filter((_, i) => !places[i]).map(({ e }) => e.title))];
     return { beds, bedsOf, missing, objects: copies.length };
-  }, [entries, meshes, tools]);
+  }, [entries, meshes, tools, compact]);
 
   const bedCount = layout?.beds.length ?? 0;
   const shownBed = Math.min(viewBed, Math.max(1, bedCount));
+
+  /** Takes a U1 plate off: models only on it are removed, models spread over several plates lose the copies on it. */
+  const removeBed = async (bed: number) => {
+    if (!layout) return;
+    const onBed = new Map<string, number>();
+    for (const part of layout.beds[bed - 1] ?? []) {
+      const id = part.key.slice(0, part.key.lastIndexOf(":"));
+      onBed.set(id, (onBed.get(id) ?? 0) + 1);
+    }
+    const names = entries.filter((e) => onBed.has(e.id)).map((e) => e.title);
+    if (!window.confirm(`Remove plate ${bed}? This takes off: ${[...new Set(names)].join(", ")}. Slice again afterwards.`)) return;
+    for (const e of entries) {
+      const n = onBed.get(e.id);
+      if (!n) continue;
+      // One after the other, so each server answer includes the change before it.
+      if (n >= Math.max(1, e.copies)) await remove(e.id);
+      else await update(e.id, { copies: e.copies - n });
+    }
+    setViewBed(Math.max(1, bed - 1));
+  };
 
   // Copies are keyed "<entry id>:<copy>"; a click on any copy of the model being oriented lays that face down.
   const pick: FacePick | null = useMemo(() => {
@@ -127,7 +171,7 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
   }, [entries, pickingId, update]);
 
   // What the last slice was made from: changing the plate or a setting afterwards means the G-code no longer matches.
-  const setupKey = JSON.stringify([mode, options, entries, tools.map((t) => t.preset)]);
+  const setupKey = JSON.stringify([mode, options, entries, tools.map((t) => t.preset), compact]);
   const [slicedKey, setSlicedKey] = useState<string | null>(null);
 
   // Slicing never prints: each plate is sent with its own button once sliced.
@@ -135,7 +179,7 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
     setSubmitError(null);
     try {
       setSlicedKey(setupKey);
-      setJob(await api<Job>("/api/plate/print", { method: "POST", body: JSON.stringify({ mode, options, send: false }) }));
+      setJob(await api<Job>("/api/plate/print", { method: "POST", body: JSON.stringify({ mode, options, send: false, compact }) }));
     } catch (e) {
       setSubmitError((e as Error).message);
     }
@@ -226,6 +270,19 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
             ) : (
               <BedViewer parts={layout.beds[shownBed - 1] ?? []} pick={pick} />
             )}
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+              {entries.length > 1 && (
+                <label className="switch small" title="Pack the models together on as few U1 plates as possible. Off: each model keeps its own plates.">
+                  <input type="checkbox" role="switch" checked={compact} disabled={busy} onChange={(e) => setCompact(e.target.checked)} />
+                  {compact ? "Reduce plate count: on, models share plates" : "Reduce plate count: off, one model per plate"}
+                </label>
+              )}
+              {bedCount > 1 && layout && (
+                <button type="button" className="btn btn-sm" disabled={busy} onClick={() => removeBed(shownBed)}>
+                  Remove plate {shownBed} of {bedCount}
+                </button>
+              )}
+            </div>
             {pick && (
               <div className="notice">
                 Click the face of <strong>{entries.find((e) => e.id === pickingId)?.title}</strong> that should touch the bed.{" "}
@@ -242,7 +299,10 @@ export function PlateView({ settings: initialSettings, modes, defaults: initialD
             {fits && (
               <p className="small muted" style={{ margin: 0 }}>
                 {layout.objects} object{layout.objects > 1 ? "s" : ""} placed automatically, front to back, keeping the back-left corner free for the prime tower.
-                {bedCount > 1 && " What does not fit goes on the next plate; each plate is a separate print. Choose a plate on a model to keep it there."}{" "}
+                {bedCount > 1 &&
+                  (compact
+                    ? " Models share plates to use as few as possible; each plate is a separate print."
+                    : " Each model gets its own plate, shared only with its copies; each plate is a separate print. Turn on Reduce plate count to pack them together.")}{" "}
                 Colours show the toolhead each model colour prints with; change them on each model.
               </p>
             )}
