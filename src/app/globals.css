@@ -1200,6 +1200,14 @@ thead th {
   background: var(--surface-2);
   border-radius: 10px;
 }
+.queue-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
 .stepper {
   display: inline-flex;
   align-items: center;

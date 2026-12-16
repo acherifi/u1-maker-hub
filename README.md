@@ -29,7 +29,9 @@ MakerWorld has a huge library of models, but most of them come with Bambu Lab pr
 - 🧑‍🎓 **Beginner-friendly options:** supports, brim, first layer compensation (elephant foot), size and orientation, without slicer jargon.
 - 📐 **Adaptive layer heights:** computed from the slope of the mesh, like OrcaSlicer's "Adaptive" button, because OrcaSlicer's command line ignores that setting.
 - 🎨 **Multi-colour:** choose which of the U1's four toolheads prints each colour. More than four colours can share toolheads.
-- 🧩 **Multi-model plates:** print several models and copies together. By default each model keeps its own U1 plate, shared only with its copies. Turn on **Reduce plate count** to pack the models on as few plates as possible. Remove any plate from the layout.- 🎯 **Centred on the bed:** a model is always printed in the middle of the U1 plate, where the preview shows it, whatever printer its 3MF was made for. Packed plates are moved as close to the middle as the prime tower allows.
+- 🧩 **Multi-model plates:** print several models and copies together. By default each model keeps its own U1 plate, shared only with its copies. Turn on **Reduce plate count** to pack the models on as few plates as possible. Remove any plate from the layout.
+- ⏭️ **Print queue:** print every plate in order. When a plate is done, clear the bed and press **Continue** to start the next one. Skip any plate, even while the queue runs.
+- 🎯 **Centred on the bed:** a model is always printed in the middle of the U1 plate, where the preview shows it, whatever printer its 3MF was made for. Packed plates are moved as close to the middle as the prime tower allows.
 - 📏 **Auto bed leveling:** on by default, the U1 probes the area under the model before printing. You can turn it off in the print options. The firmware ignores the slicer's leveling command unless the app asks for it, so the app sets it before each print.
 - 👀 **Preview:** 3D bed view before slicing and toolpath view after slicing, with print time, filament use and cost.
 
