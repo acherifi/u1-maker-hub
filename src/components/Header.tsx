@@ -20,7 +20,7 @@ const LINKS = [
 
 export function Header() {
   const pathname = usePathname();
-  const { favorites } = useFavorites();
+  const { favorites, error, dismissError } = useFavorites();
   const { entries } = usePlate();
   const [status, setStatus] = useState<MiniStatus | null>(null);
 
@@ -96,6 +96,16 @@ export function Header() {
           </Link>
         </div>
       </header>
+      {error && (
+        <div className="favorite-error notice error" role="alert">
+          <span>
+            <strong>{error.title}</strong>: {error.message}
+          </span>
+          <button type="button" className="btn btn-sm" onClick={dismissError}>
+            Dismiss
+          </button>
+        </div>
+      )}
       {/* Phones get the same links as a bottom tab bar, within thumb reach. */}
       <nav className="tabbar" aria-label="Main">
         {LINKS.map(({ href, short, Icon }) => (

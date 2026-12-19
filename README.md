@@ -19,7 +19,7 @@ MakerWorld has a huge library of models, but most of them come with Bambu Lab pr
 
 ### 🔎 Find models
 - 🌐 **Explore:** search and trending models from MakerWorld, no account needed.
-- ❤️ **Saved models:** keep favourites to print later.
+- ❤️ **Saved models:** keep favourites to print later and automatically download their 3MF for local storage.
 - 📤 **Uploads:** bring your own STL or 3MF files.
 
 ### 🛠️ Prepare the print
@@ -156,6 +156,12 @@ Data lives in `/var/lib/u1-maker-hub` on the server. Give it about 3 GB of RAM: 
 Model colour N is printed as logical tool T(N-1), and the U1 firmware maps it to the toolhead you chose.
 
 Local data lives in `./data`, which git ignores: the token in `settings.json` with mode 600, downloads, and jobs. The Bambu token is only sent to `api.bambulab.com`.
+
+### Model file storage
+
+Saving a model in the app downloads the selected print profile, or the default profile when saving from a model card. The favourite is saved only after the download succeeds; any error is shown in the app. MakerWorld likes and collections are still synchronised as card metadata only, without downloading every model.
+
+Downloaded files use the `ModelFileStorage` interface in `src/lib/modelStorage.ts`. The local provider keeps the 3MF and its metadata in `./data/downloads`, while each favourite records a provider-neutral `storageKey` and `downloadedAt`, never an absolute path. An S3 provider can implement the same asynchronous interface and materialise a local cache file for OrcaSlicer and the 3MF readers without changing the favourite workflow. S3 credentials and the S3 provider are not configured yet.
 
 ## 🩺 Troubleshooting
 

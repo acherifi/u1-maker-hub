@@ -156,6 +156,7 @@ export function ModelView({ design, settings, modes, defaults, filamentPresets }
             <FavoriteButton
               card={{
                 id: design.id,
+                instanceId: instance.id,
                 title: design.title,
                 cover: design.cover,
                 creator: design.creator,

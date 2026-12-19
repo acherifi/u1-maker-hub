@@ -451,10 +451,30 @@ img {
 .fav-icon.on {
   color: #c62d2d;
 }
+.fav-icon:disabled,
+.fav-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
 .fav-btn.on {
   color: #a61b1b;
   border-color: #f1b8b8;
   background: #fff5f5;
+}
+.favorite-error {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+.favorite-error > span {
+  flex: 1;
 }
 .nav-count {
   display: inline-flex;
@@ -1393,6 +1413,9 @@ thead th {
   }
   .tabbar {
     display: none;
+  }
+  .favorite-error {
+    bottom: 16px;
   }
   .search input,
   .input,

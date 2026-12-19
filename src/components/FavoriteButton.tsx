@@ -1,7 +1,6 @@
 "use client";
 
-import type { ModelCard } from "@/lib/makerworld.ts";
-import type { FavoriteSource } from "@/lib/favorites.ts";
+import type { FavoriteCard, FavoriteSource } from "@/lib/favorites.ts";
 import { useFavorites } from "@/lib/useFavorites";
 
 function Heart({ filled, size }: { filled: boolean; size: number }) {
@@ -22,34 +21,53 @@ export function makerWorldLabel(sources: FavoriteSource[]) {
 function describe(title: string, sources: FavoriteSource[]) {
   const mw = makerWorldLabel(sources);
   if (sources.includes("app")) return mw ? `Saved in the app and ${mw}. Click to remove the app's save.` : `Remove ${title} from saved`;
-  if (mw) return `${mw[0].toUpperCase()}${mw.slice(1)}. Unlike it there to remove it, or click to also save it in the app.`;
-  return `Save ${title} for later`;
+  if (mw) return `${mw[0].toUpperCase()}${mw.slice(1)}. Unlike it there to remove it, or click to also save and download it.`;
+  return `Save and download ${title}`;
 }
 
 /** Round heart shown over a model card. */
-export function FavoriteIcon({ card }: { card: ModelCard }) {
-  const { sourcesOf, toggle } = useFavorites();
+export function FavoriteIcon({ card }: { card: FavoriteCard }) {
+  const { sourcesOf, toggle, isPending } = useFavorites();
   const sources = sourcesOf(card.id);
   const saved = sources.length > 0;
-  const label = describe(card.title, sources);
+  const pending = isPending(card.id);
+  const label = pending ? `Downloading ${card.title}…` : describe(card.title, sources);
   return (
-    <button type="button" className={`fav-icon ${saved ? "on" : ""}`} aria-pressed={saved} aria-label={label} title={label} onClick={() => toggle(card)}>
+    <button
+      type="button"
+      className={`fav-icon ${saved ? "on" : ""}`}
+      aria-pressed={saved}
+      aria-label={label}
+      aria-busy={pending}
+      title={label}
+      disabled={pending}
+      onClick={() => toggle(card)}
+    >
       <Heart filled={saved} size={18} />
     </button>
   );
 }
 
 /** Full-width button for the model page. */
-export function FavoriteButton({ card }: { card: ModelCard }) {
-  const { sourcesOf, toggle } = useFavorites();
+export function FavoriteButton({ card }: { card: FavoriteCard }) {
+  const { sourcesOf, toggle, isPending } = useFavorites();
   const sources = sourcesOf(card.id);
   const inApp = sources.includes("app");
+  const pending = isPending(card.id);
   const mw = makerWorldLabel(sources);
   return (
     <>
-      <button type="button" className={`btn fav-btn ${sources.length ? "on" : ""}`} aria-pressed={inApp} onClick={() => toggle(card)} title={describe(card.title, sources)}>
+      <button
+        type="button"
+        className={`btn fav-btn ${sources.length ? "on" : ""}`}
+        aria-pressed={inApp}
+        aria-busy={pending}
+        disabled={pending}
+        onClick={() => toggle(card)}
+        title={pending ? `Downloading ${card.title}…` : describe(card.title, sources)}
+      >
         <Heart filled={sources.length > 0} size={16} />
-        {inApp ? "Saved for later" : "Save for later"}
+        {pending ? "Downloading & saving…" : inApp ? "Saved for later" : "Save & download"}
       </button>
       {mw && <span className="small muted">{`${mw[0].toUpperCase()}${mw.slice(1)}, so it is in Saved.`}</span>}
     </>
