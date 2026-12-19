@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import type { ModelCard } from "./makerworld.ts";
-import type { Favorite, FavoriteSource, SyncState } from "./favorites.ts";
+import type { Favorite, FavoriteCard, FavoriteSource, SyncState } from "./favorites.ts";
 
 /**
  * One shared copy of the saved models for every component on the page (hearts, header count,
- * Saved page). Changes are applied at once and rolled back if the server refuses them. Once per
- * page load the list is synced with the models liked or collected on MakerWorld.
+ * Saved page). Removals are applied at once; saves wait for the 3MF download. Once per page load
+ * the list is synced with the models liked or collected on MakerWorld.
  */
 
-type Store = { favorites: Favorite[] | null; sync: SyncState | null; syncing: boolean };
+type FavoriteError = { id: number; title: string; message: string; code?: string };
+type Store = { favorites: Favorite[] | null; sync: SyncState | null; syncing: boolean; pending: number[]; error: FavoriteError | null };
 
-let store: Store = { favorites: null, sync: null, syncing: false };
+let store: Store = { favorites: null, sync: null, syncing: false, pending: [], error: null };
 let loading: Promise<void> | null = null;
 let synced = false;
 const listeners = new Set<() => void>();
@@ -60,17 +60,34 @@ function load() {
     });
 }
 
-async function save(card: ModelCard) {
-  const before = store.favorites ?? [];
-  const existing = before.find((f) => f.id === card.id);
-  const sources = [...new Set<FavoriteSource>(["app", ...(existing ? sourcesOf(existing) : [])])];
-  set({ favorites: [{ ...card, savedAt: new Date().toISOString(), sources }, ...before.filter((f) => f.id !== card.id)] });
+async function save(card: FavoriteCard) {
+  set({ pending: [...store.pending, card.id], error: null });
   try {
     const res = await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(card) });
-    if (!res.ok) throw new Error();
-    set({ favorites: await res.json() });
+    const body = (await res.json().catch(() => null)) as Favorite[] | { error?: string; code?: string | null } | null;
+    const failure = body && !Array.isArray(body) ? body : null;
+    if (!res.ok || !Array.isArray(body)) {
+      set({
+        error: {
+          id: card.id,
+          title: card.title,
+          message: failure?.error ?? "The model could not be saved and downloaded.",
+          code: failure?.code ?? undefined,
+        },
+      });
+      return;
+    }
+    set({ favorites: body });
   } catch {
-    set({ favorites: before });
+    set({
+      error: {
+        id: card.id,
+        title: card.title,
+        message: "The model could not be saved and downloaded. Check your connection and try again.",
+      },
+    });
+  } finally {
+    set({ pending: store.pending.filter((id) => id !== card.id) });
   }
 }
 
@@ -110,6 +127,9 @@ export function useFavorites() {
     ready: s.favorites !== null,
     sync: s.sync,
     syncing: s.syncing,
+    error: s.error,
+    dismissError: () => set({ error: null }),
+    isPending: (id: number) => s.pending.includes(id),
     syncNow: () => syncNow(true),
     isSaved: (id: number) => Boolean(find(id)),
     /** Where a saved model comes from; empty when it is not saved. */
@@ -117,8 +137,11 @@ export function useFavorites() {
       const f = find(id);
       return f ? sourcesOf(f) : [];
     },
-    /** Saves in the app, or removes the app's save. */
-    toggle: (card: ModelCard) => (find(card.id) && sourcesOf(find(card.id)!).includes("app") ? remove(card.id) : save(card)),
+    /** Downloads and saves in the app, or removes the app's save. */
+    toggle: (card: FavoriteCard) => {
+      if (store.pending.includes(card.id)) return;
+      return find(card.id) && sourcesOf(find(card.id)!).includes("app") ? remove(card.id) : save(card);
+    },
     remove,
   };
 }

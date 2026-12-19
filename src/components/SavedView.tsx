@@ -153,6 +153,7 @@ export function SavedView() {
             <div key={f.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <ModelCard model={f} priority={i < 8} />
               <span className="source-badges" style={{ paddingLeft: 4 }}>
+                {f.storageKey && <span className="badge green">3MF stored</span>}
                 {sourcesOf(f.id).map((s) => (
                   <span key={s} className={`badge ${SOURCE_BADGES[s][0]}`}>
                     {SOURCE_BADGES[s][1]}

@@ -1,6 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
-import { DOWNLOAD_DIR, readSettings, writeSettings } from "./store.ts";
+import { readSettings, writeSettings } from "./store.ts";
+import { modelFileStorage, type StoredModelFile } from "./modelStorage.ts";
 
 /**
  * Client for MakerWorld's web API (reverse-engineered, unofficial).
@@ -341,15 +340,13 @@ export async function myMakerWorldSaves(): Promise<{ likes: ModelCard[]; collect
   return { likes, collects };
 }
 
-/** Downloads the 3MF of one print profile (instance), caching it on disk. Returns the local path. */
-export async function downloadInstance(instanceId: number): Promise<{ file: string; name: string; cached: boolean }> {
-  fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
-  const file = path.join(DOWNLOAD_DIR, `${instanceId}.3mf`);
-  const metaFile = `${file}.json`;
-  if (fs.existsSync(file) && fs.existsSync(metaFile)) {
-    const meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
-    return { file, name: meta.name, cached: true };
-  }
+export type InstanceDownload = StoredModelFile & { cached: boolean };
+
+/** Downloads the 3MF of one print profile (instance), caching it in the configured model storage. */
+export async function downloadInstance(instanceId: number): Promise<InstanceDownload> {
+  const key = `${instanceId}.3mf`;
+  const existing = await modelFileStorage.get(key);
+  if (existing) return { ...existing, cached: true };
   const token = requireToken();
   const link = await call<{ name?: string; url?: string }>(`/v1/design-service/instance/${instanceId}/f3mf?type=download`, { token });
   if (!link.url) throw new MakerWorldError("MakerWorld returned no download link for this profile.", 502);
@@ -358,10 +355,9 @@ export async function downloadInstance(instanceId: number): Promise<{ file: stri
   if (!res.ok) throw new MakerWorldError(`The MakerWorld file server answered ${res.status}.`, res.status);
   const bytes = Buffer.from(await res.arrayBuffer());
   if (bytes.subarray(0, 2).toString() !== "PK") throw new MakerWorldError("The downloaded file is not a 3MF.", 502);
-  fs.writeFileSync(file, bytes);
   const name = link.name || `${instanceId}.3mf`;
-  fs.writeFileSync(metaFile, JSON.stringify({ name, downloadedAt: new Date().toISOString() }));
-  return { file, name, cached: false };
+  const stored = await modelFileStorage.put(key, bytes, { name, downloadedAt: new Date().toISOString() });
+  return { ...stored, cached: false };
 }
 
 // ---------- Bambu account ----------

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "./store.ts";
 import type { ModelCard } from "./makerworld.ts";
+import type { StoredModelFile } from "./modelStorage.ts";
 
 /**
  * Saved models, kept in ./data/favorites.json. A snapshot of the card is stored so the list shows without calling MakerWorld.
@@ -9,8 +10,11 @@ import type { ModelCard } from "./makerworld.ts";
  */
 
 export type FavoriteSource = "app" | "mw-like" | "mw-collect";
-export type Favorite = ModelCard & {
+export type FavoriteCard = ModelCard & { instanceId?: number };
+export type Favorite = FavoriteCard & {
   savedAt: string;
+  storageKey?: string;
+  downloadedAt?: string;
   /** Where the model was saved; missing on saves made before MakerWorld sync, which all came from the app. */
   sources?: FavoriteSource[];
 };
@@ -41,7 +45,7 @@ function write(list: Favorite[]) {
   fs.renameSync(tmp, FILE);
 }
 
-function snapshot(card: ModelCard): ModelCard {
+function snapshot(card: FavoriteCard): FavoriteCard {
   return {
     id: card.id,
     title: String(card.title ?? "").slice(0, 300),
@@ -51,15 +55,24 @@ function snapshot(card: ModelCard): ModelCard {
     likes: Number(card.likes) || 0,
     prints: Number(card.prints) || 0,
     license: String(card.license ?? ""),
+    instanceId: card.instanceId,
   };
 }
 
 /** Saves a model in the app. It keeps any MakerWorld source it already has. */
-export function addFavorite(card: ModelCard): Favorite[] {
+export function addFavorite(card: FavoriteCard, stored?: Pick<StoredModelFile, "key" | "downloadedAt">): Favorite[] {
   const list = listFavorites();
   const existing = list.find((f) => f.id === card.id);
   const sources = [...new Set<FavoriteSource>(["app", ...(existing ? sourcesOf(existing) : [])])];
-  write([{ ...snapshot(card), savedAt: new Date().toISOString(), sources }, ...list.filter((f) => f.id !== card.id)]);
+  const saved: Favorite = {
+    ...snapshot(card),
+    savedAt: new Date().toISOString(),
+    sources,
+    instanceId: card.instanceId ?? existing?.instanceId,
+    storageKey: stored?.key ?? existing?.storageKey,
+    downloadedAt: stored?.downloadedAt ?? existing?.downloadedAt,
+  };
+  write([saved, ...list.filter((f) => f.id !== card.id)]);
   return listFavorites();
 }
 

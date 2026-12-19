@@ -1,18 +1,26 @@
 import { connection, NextResponse } from "next/server";
-import { addFavorite, listFavorites } from "@/lib/favorites.ts";
-import { readJson } from "@/lib/http.ts";
-import type { ModelCard } from "@/lib/makerworld.ts";
+import { addFavorite, listFavorites, type FavoriteCard } from "@/lib/favorites.ts";
+import { downloadFavorite } from "@/lib/favoriteDownload.ts";
+import { errorResponse, readJson } from "@/lib/http.ts";
 
 export async function GET() {
   await connection();
   return NextResponse.json(listFavorites());
 }
 
-/** Saves a model. The body is the model card as shown in the app. */
+/** Saves a model after downloading its selected print profile, or its default profile. */
 export async function POST(req: Request) {
-  const card = await readJson<ModelCard>(req);
-  if (!Number.isInteger(card.id) || card.id <= 0 || !card.title) {
+  const card = await readJson<FavoriteCard>(req);
+  if (!card || !Number.isInteger(card.id) || card.id <= 0 || !card.title) {
     return NextResponse.json({ error: "Invalid model." }, { status: 400 });
   }
-  return NextResponse.json(addFavorite(card));
+  if (card.instanceId !== undefined && (!Number.isInteger(card.instanceId) || card.instanceId <= 0)) {
+    return NextResponse.json({ error: "Invalid print profile." }, { status: 400 });
+  }
+  try {
+    const download = await downloadFavorite(card);
+    return NextResponse.json(addFavorite({ ...card, instanceId: download.instanceId }, download));
+  } catch (err) {
+    return errorResponse(err);
+  }
 }
